@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Брейнрот Кликер</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    button { touch-action: manipulation; }
+    h1 { margin-bottom: 5px; }
+    .level-block { width: 340px; text-align: center; margin-bottom: 10px; }
+    .progress-bar {
+      width: 100%; height: 16px; background: #444;
+      border-radius: 8px; overflow: hidden; margin-top: 5px;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #ffb300, #ff5722);
+      transition: width 0.3s;
+    }
+    .stats { font-size: 1.1rem; margin-bottom: 10px; text-align: center; }
+    #click-btn {
+      width: 150px; height: 150px; font-size: 4rem;
+      background: #16213e; border: 3px solid #ff5722;
+      border-radius: 50%; cursor: pointer;
+      transition: transform 0.1s;
+      line-height: 1;
+    }
+    #click-btn:active { transform: scale(0.93); }
+    .skin-name { margin-top: 6px; font-size: 0.95rem; color: #ffd54f; }
+    .section { margin-top: 22px; max-width: 480px; width: 100%; }
+    .section h3 { margin-bottom: 8px; }
+    .section button {
+      display: block; width: 100%; margin-bottom: 8px;
+      padding: 8px 12px; cursor: pointer;
+      background: #16213e; color: #fff; border: 1px solid #555;
+      border-radius: 6px; text-align: left;
+    }
+    .section button:disabled { opacity: 0.45; cursor: default; }
+    #btn-rebirth {
+      background: #3e1a5c; border-color: #a06cff; color: #d9c2ff;
+      text-align: center; font-weight: bold;
+    }
+    #btn-rebirth:not(:disabled):hover { background: #4b2372; }
+    .rebirth-info { font-size: 0.9rem; color: #d9c2ff; margin-bottom: 8px; }
+    .skins button.active { border-color: #ffd54f; color: #ffd54f; }
+    .ach { margin-bottom: 4px; font-size: 0.9rem; }
+    .ach.locked { opacity: 0.35; }
+    .ach.unlocked { color: #ffd54f; }
+    #toast {
+      position: fixed; top: 20px; right: 20px;
+      background: #ffd54f; color: #222; padding: 12px 18px;
+      border-radius: 8px; font-weight: bold;
+      opacity: 0; transition: opacity 0.4s; pointer-events: none; z-index: 10;
+    }
+    #toast.show { opacity: 1; }
+
+    /* Адаптация для телефона */
+    @media (max-width: 600px) {
+      body { padding: 10px; }
+      h1 { font-size: 1.4rem; }
+      .level-block { width: 100%; }
+      .section { margin-top: 16px; }
+      #click-btn {
+        width: 110px;
+        height: 110px;
+        font-size: 3rem;
+      }
+      .stats { font-size: 1rem; }
+      #toast { top: 10px; right: 10px; left: 10px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <h1>🧠 Брейнрот Кликер 💀</h1>
+
+  <div class="level-block">
+    Уровень: <b id="level">1</b>
+    <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+    <div id="level-hint" style="font-size:0.85rem; margin-top:4px;"></div>
+  </div>
+
+  <div class="stats">
+    Монеты: <span id="coins">0</span> •
+    Сила клика: <span id="perclick">1</span> •
+    Автокликер: <span id="autosec">0</span>/сек<br>
+    Множитель: <b id="mult">×1</b> • Перерождений: <span id="rebirths">0</span>
+  </div>
+
+  <button id="click-btn">🚽</button>
+  <div class="skin-name" id="skin-name">Skibidi Toilet</div>
+
+  <div class="section">
+    <h3>♻️ Перерождение</h3>
+    <div class="rebirth-info" id="rebirth-info"></div>
+    <button id="btn-rebirth" onclick="doRebirth()">Переродиться</button>
+  </div>
+
+  <div class="section">
+    <h3>⬆️ Магазин улучшений</h3>
+    <button id="buy-click" onclick="buyUpgrade('click')">+1 за клик</button>
+    <button id="buy-auto" onclick="buyUpgrade('auto')">Автокликер +1/сек</button>
+  </div>
+
+  <div class="section">
+    <h3>🎨 Скины</h3>
+    <div class="skins" id="skins"></div>
+  </div>
+
+  <div class="section">
+    <h3>🏅 Достижения</h3>
+    <div class="ach locked" id="ach-click1">🚽 Первый клик</div>
+    <div class="ach locked" id="ach-click100">💪 100 кликов</div>
+    <div class="ach locked" id="ach-coins1000">💰 1000 монет за всё время</div>
+    <div class="ach locked" id="ach-auto">⚙️ Первый автокликер</div>
+    <div class="ach locked" id="ach-level10">🚀 10-й уровень</div>
+    <div class="ach locked" id="ach-power100">⚡ 100 очков за клик</div>
+    <div class="ach locked" id="ach-skins5">🧠 Все брейнроты собраны</div>
+    <div class="ach locked" id="ach-rebirth1">♻️ Первое перерождение</div>
+    <div class="ach locked" id="ach-rebirth5">🌌 5 перерождений</div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const LEVEL_STEP = 100;        // монет на один уровень
+    const GROWTH = 1.6;            // рост цен улучшений
+    const REBIRTH_LEVEL = 10;      // с какого уровня доступно перерождение
+    const REBIRTH_BONUS = 0.25;    // +25% дохода за каждое перерождение
+
+    // ----- Скины (брейнроты) -----
+    const SKINS = [
+      { id: 'skibidi',    emoji: '🚽', name: 'Skibidi Toilet',       cost: 0,    needLevel: 1 },
+      { id: 'tralalero',  emoji: '🦈', name: 'Тралалеро Тралала',     cost: 50,   needLevel: 2 },
+      { id: 'bombardiro', emoji: '🐊', name: 'Бомбардиро Крокодило',  cost: 200,  needLevel: 4 },
+      { id: 'tungtung',   emoji: '🥁', name: 'Тунг Тунг Тунг Сахур',  cost: 500,  needLevel: 6 },
+      { id: 'cappuccino', emoji: '☕', name: 'Балерина Капучина',     cost: 1500, needLevel: 9 },
+      { id: 'lirili',     emoji: '🐘', name: 'Лирили Ларила',         cost: 4000, needLevel: 12 },
+      { id: 'boneca',     emoji: '🪆', name: 'Бонека Чикабумболоону', cost: 10000, needLevel: 15 }
+    ];
+
+    let coins = 0;
+    let totalEarned = 0;   // заработано в ТЕКУЩЕЙ жизни (для уровней)
+    let perClick = 1;
+    let autoPerSec = 0;
+    let clickCount = 0;
+    let level = 1;
+    let unlocked = {};     // достижения (сохраняются навсегда)
+    let ownedSkins = { skibidi: true };
+    let currentSkin = 'skibidi';
+    let clickCost = 10;
+    let autoCost = 50;
+    let rebirths = 0;      // количество перерождений
+    let allTimeEarned = 0; // заработано за ВСЁ время (для ачивок)
+
+    const coinsEl = document.getElementById('coins');
+    const perclickEl = document.getElementById('perclick');
+    const autosecEl = document.getElementById('autosec');
+    const multEl = document.getElementById('mult');
+    const rebirthsEl = document.getElementById('rebirths');
+    const btnClick = document.getElementById('click-btn');
+    const btnBuyClick = document.getElementById('buy-click');
+    const btnBuyAuto = document.getElementById('buy-auto');
+    const btnRebirth = document.getElementById('btn-rebirth');
+    const rebirthInfoEl = document.getElementById('rebirth-info');
+    const levelEl = document.getElementById('level');
+    const progressEl = document.getElementById('progress');
+    const hintEl = document.getElementById('level-hint');
+    const toastEl = document.getElementById('toast');
+    const skinsEl = document.getElementById('skins');
+    const skinNameEl = document.getElementById('skin-name');
+
+    // Множитель дохода от перерождений
+    function multiplier() {
+      return 1 + rebirths * REBIRTH_BONUS;
+    }
+
+    const achievements = {
+      'ach-click1':  () => clickCount >= 1,
+      'ach-click100':() => clickCount >= 100,
+      'ach-coins1000':() => allTimeEarned >= 1000,
+      'ach-auto':    () => autoPerSec >= 1,
+      'ach-level10': () => level >= 10,
+      'ach-power100':() => perClick >= 100,
+      'ach-skins5':  () => Object.keys(ownedSkins).length >= SKINS.length,
+      'ach-rebirth1':() => rebirths >= 1,
+      'ach-rebirth5':() => rebirths >= 5
+    };
+
+    // ----- Сохранение -----
+    function save() {
+      localStorage.setItem('clicker_save', JSON.stringify({
+        coins, totalEarned, perClick, autoPerSec, clickCount, level,
+        unlocked, ownedSkins, currentSkin, clickCost, autoCost,
+        rebirths, allTimeEarned
+      }));
+    }
+    function load() {
+      const s = localStorage.getItem('clicker_save');
+      if (!s) return;
+      const d = JSON.parse(s);
+      coins = d.coins || 0; totalEarned = d.totalEarned || 0;
+      perClick = d.perClick || 1; autoPerSec = d.autoPerSec || 0;
+      clickCount = d.clickCount || 0; level = d.level || 1;
+      unlocked = d.unlocked || {}; ownedSkins = d.ownedSkins || { skibidi: true };
+      currentSkin = d.currentSkin || 'skibidi';
+      clickCost = d.clickCost || 10; autoCost = d.autoCost || 50;
+      rebirths = d.rebirths || 0;
+      allTimeEarned = d.allTimeEarned || 0;
+    }
+
+    // ----- Интерфейс -----
+    function applySkin() {
+      const skin = SKINS.find(s => s.id === currentSkin) || SKINS[0];
+      btnClick.textContent = skin.emoji;
+      skinNameEl.textContent = skin.name;
+    }
+
+    function renderSkins() {
+      skinsEl.innerHTML = '';
+      for (const s of SKINS) {
+        const b = document.createElement('button');
+        const owned = !!ownedSkins[s.id];
+        const canBuy = owned || (coins >= s.cost && level >= s.needLevel);
+        let label;
+        if (owned) {
+          label = s.emoji + ' ' + s.name + (currentSkin === s.id ? ' — выбран ✔' : ' — выбрать');
+        } else {
+          label = s.emoji + ' ' + s.name + ' — 🔒 ' + s.cost + ' монет, ур. ' + s.needLevel;
+        }
+        b.textContent = label;
+        b.className = currentSkin === s.id ? 'active' : '';
+        if (!canBuy) b.disabled = true;
+        b.onclick = () => {
+          if (owned) { currentSkin = s.id; }
+          else if (canBuy) {
+            coins -= s.cost;
+            ownedSkins[s.id] = true;
+            currentSkin = s.id;
+            showToast('🎉 Новый скин: ' + s.name + '!');
+            checkAchievements();
+          }
+          applySkin(); renderSkins(); updateUI(); save();
+        };
+        skinsEl.appendChild(b);
+      }
+    }
+
+    function updateUI() {
+      coinsEl.textContent = Math.floor(coins);
+      perclickEl.textContent = perClick + ' × ' + multiplier().toFixed(2);
+      autosecEl.textContent = Math.floor(autoPerSec * multiplier());
+      multEl.textContent = '×' + multiplier().toFixed(2);
+      rebirthsEl.textContent = rebirths;
+      btnBuyClick.textContent = '+1 за клик (' + Math.ceil(clickCost) + ' монет)';
+      btnBuyAuto.textContent = 'Автокликер +1/сек (' + Math.ceil(autoCost) + ' монет)';
+      btnBuyClick.disabled = coins < clickCost;
+      btnBuyAuto.disabled = coins < autoCost;
+
+      const can = level >= REBIRTH_LEVEL;
+      btnRebirth.disabled = !can;
+      if (can) {
+        btnRebirth.textContent = '♻️ Переродиться (+' + (REBIRTH_BONUS * 100) + '% дохода)';
+        rebirthInfoEl.textContent = 'Сбросятся монеты, уровень и улучшения. Скины и ачивки останутся.';
+      } else {
+        btnRebirth.textContent = '♻️ Переродиться (нужен ' + REBIRTH_LEVEL + '-й уровень)';
+        rebirthInfoEl.textContent = 'До перерождения: уровень ' + REBIRTH_LEVEL;
+      }
+
+      const prev = (level - 1) * LEVEL_STEP;
+      const p = Math.min(100, Math.max(0, (totalEarned - prev) / LEVEL_STEP * 100));
+      progressEl.style.width = p + '%';
+      hintEl.textContent = 'До следующего уровня: ' + Math.max(0, Math.ceil(level * LEVEL_STEP - totalEarned)) + ' монет';
+    }
+
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2500);
+    }
+
+    function gain(n) {
+      const amount = n * multiplier();
+      coins += amount;
+      totalEarned += amount;
+      allTimeEarned += amount;
+      const newLevel = Math.max(level, Math.floor(totalEarned / LEVEL_STEP) + 1);
+      if (newLevel > level) {
+        level = newLevel;
+        showToast('🎉 Новый уровень: ' + level + '!');
+        renderSkins();
+      }
+    }
+
+    function checkAchievements() {
+      for (const id in achievements) {
+        if (!unlocked[id] && achievements[id]()) {
+          unlocked[id] = true;
+          const el = document.getElementById(id);
+          el.classList.remove('locked');
+          el.classList.add('unlocked');
+          showToast('🏅 Достижение получено!');
+        }
+      }
+    }
+
+    // ----- Перерождение -----
+    function doRebirth() {
+      if (level < REBIRTH_LEVEL) return;
+      if (!confirm('Переродиться? Монеты, уровень и улучшения сбросятся, но доход навсегда вырастет на ' + (REBIRTH_BONUS * 100) + '%.')) return;
+
+      rebirths++;
+      coins = 0;
+      totalEarned = 0;
+      perClick = 1;
+      autoPerSec = 0;
+      clickCost = 10;
+      autoCost = 50;
+      level = 1;
+
+      showToast('♻️ Перерождение №' + rebirths + '! Доход ×' + multiplier().toFixed(2));
+      applySkin();
+      renderSkins();
+      updateUI();
+      checkAchievements();
+      save();
+    }
+
+    // ----- Логика -----
+    btnClick.addEventListener('click', () => {
+      gain(perClick);
+      clickCount++;
+      updateUI(); checkAchievements(); save();
+    });
+
+    function buyUpgrade(type) {
+      if (type === 'click' && coins >= clickCost) {
+        coins -= clickCost;
+        perClick++;
+        clickCost = clickCost * GROWTH;
+      } else if (type === 'auto' && coins >= autoCost) {
+        coins -= autoCost;
+        autoPerSec++;
+        autoCost = autoCost * GROWTH;
+      }
+      updateUI(); checkAchievements(); save();
+    }
+
+    setInterval(() => {
+      if (autoPerSec > 0) {
+        gain(autoPerSec);
+        updateUI(); checkAchievements(); save();
+      }
+    }, 1000);
+
+    // ----- Старт -----
+    load();
+    for (const id in unlocked) {
+      if (unlocked[id]) {
+        const el = document.getElementById(id);
+        if (el) { el.classList.remove('locked'); el.classList.add('unlocked'); }
+      }
+    }
+    applySkin();
+    renderSkins();
+    updateUI();
+    checkAchievements();
+  </script>
+</body>
+</html>
+
