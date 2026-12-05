@@ -223,7 +223,22 @@ function toast(msg){
   setTimeout(()=>t.remove(), 2600);
 }
 
-function addFloat(txt, x, y, color){
+function playQuack(){
+  try{
+    const ctx = playQuack.ctx || (playQuack.ctx = new (window.AudioContext||window.webkitAudioContext)());
+    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type='sawtooth';
+    o.frequency.setValueAtTime(330+Math.random()*60, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(180, ctx.currentTime+0.15);
+    f.type='bandpass'; f.frequency.value=900; f.Q.value=4;
+    g.gain.setValueAtTime(0.2, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.16);
+    o.connect(f); f.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime+0.17);
+  }catch(e){}
+}
+document.addEventListener('pointerdown', e=>{ if(e.target.closest && e.target.closest('.click-zone')) playQuack(); });
+ function addFloat(txt, x, y, color){
   const f=document.createElement('div');
   f.className='float-text'; f.textContent=txt;
   f.style.left=x+'px'; f.style.top=y+'px';
