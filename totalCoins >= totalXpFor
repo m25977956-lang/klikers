@@ -208,7 +208,7 @@ function autoRate(){
 function xpForLevel(l){ return 100 * l; }
 function totalXpFor(l){ let t=0; for(let i=1;i<l;i++) t+=xpForLevel(i); return t; }
 function updateLevel(){
-  while(S.totalCoins >= totalXpFor(S.level+1)) S.level++;
+while(S.coins >= totalXpFor(S.level+1)) S.level++;
 }
 function crystalChance(){ return S.pets.unicorn ? 0.06 : 0.03; }
 function activeSkinObj(){
@@ -256,7 +256,7 @@ function buyCheck(price, cur){
 function render(){
   updateLevel();
   document.getElementById('level').textContent=S.level;
-  const curXp=S.totalCoins-totalXpFor(S.level), need=xpForLevel(S.level);
+  const curXp=S.coins-totalXpFor(S.level), need=xpForLevel(S.level);
   document.getElementById('xpFill').style.width=Math.min(100,curXp/need*100)+'%';
   document.getElementById('xpInfo').textContent='До следующего уровня: '+Math.max(0,need-curXp)+' монет';
   document.getElementById('coins').textContent=Math.floor(S.coins).toLocaleString('ru-RU');
@@ -391,7 +391,7 @@ document.getElementById('clickBtn').addEventListener('click', doClick);
 document.getElementById('rebirthBtn').onclick=()=>{
   if(S.level<10) return;
   const bonus = S.level>=20 ? 75 : 25;
-  S.bonusPct += bonus; S.rebirths++; S.crystals += 2;
+ S.bonusPct += bonus; S.rebirths++; S.crystals += 2; S.level=1;
   // кристаллы остаются, обычные улучшения сбрасываются — как в классике
   S.coins=0; S.clickBase=1; S.autoBase=0; S.portalClick=0; S.portalAuto=0;
   S.upClickCount=0; S.upAutoCount=0; S.upPortalClickCount=0; S.upPortalAutoCount=0;
