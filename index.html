@@ -205,7 +205,7 @@ function autoRate(){
   if(S.pets.plasma) a *= 2;
   return Math.floor(a * coinMult() * (1 + S.bonusPct/100));
 }
-function xpForLevel(l){ return 100 * l; }
+function xpForLevel(n){ return Math.floor(50*Math.pow(1.6, n-1)); }
 function totalXpFor(l){ let t=0; for(let i=1;i<l;i++) t+=xpForLevel(i); return t; }
 function updateLevel(){
 while(S.coins >= totalXpFor(S.level+1)) S.level++;
@@ -389,7 +389,7 @@ function submitScore(){
 // события
 document.getElementById('clickBtn').addEventListener('click', doClick);
 document.getElementById('rebirthBtn').onclick=()=>{
-  if(S.level<10) return;
+  if(S.level<20) return;
   const bonus = S.level>=20 ? 75 : 25;
  S.bonusPct += bonus; S.rebirths++; S.crystals += 2; S.level=1;
   // кристаллы остаются, обычные улучшения сбрасываются — как в классике
