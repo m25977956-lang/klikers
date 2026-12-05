@@ -205,9 +205,9 @@ function autoRate(){
   if(S.pets.plasma) a *= 2;
   return Math.floor(a * coinMult() * (1 + S.bonusPct/100));
 }
-function xpForLevel(n){ return Math.floor(50*Math.pow(1.6, n-1)); }
+function xpForLevel(n){ return Math.floor(50*Math.pow(2.0, n-1)); }
 function totalXpFor(l){ let t=0; for(let i=1;i<l;i++) t+=xpForLevel(i); return t; }
-function updateLevel(){
+function updateLeve1(){
 while(S.coins >= totalXpFor(S.level+1)) S.level++;
 }
 function crystalChance(){ return S.pets.unicorn ? 0.06 : 0.03; }
