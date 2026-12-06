@@ -237,7 +237,7 @@ function playQuack(){
     o.start(); o.stop(ctx.currentTime+0.17);
   }catch(e){}
 }
-document.addEventListener('pointerdown', e=>{ if(e.target.closest && e.target.closest('#clickBtn')) playQuack(); });
+document.addEventListener('pointerdown', e=>{ if(e.target.closest && e.target.closest('#clickBtn')){ playQuack(); doClick(e); } });
  function addFloat(txt, x, y, color){
   const f=document.createElement('div');
   f.className='float-text'; f.textContent=txt;
